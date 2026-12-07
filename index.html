@@ -150,14 +150,15 @@
 
   /* "Tiempo restante para el gran día:" viene dibujado en la invitación; esta capa repite la imagen
      agrandada 20% alrededor del centro del título y la muestra solo en esa franja, con bordes
-     difuminados para que se funda con el papel. Tapa por completo el título original. */
+     difuminados para que se funda con el papel. Tapa por completo el título original.
+     Va corrido 13.5px (de 1024) hacia abajo, al medio entre el carrusel y el adorno del reloj. */
   .titulo {
     position: absolute; inset: 0; z-index: 1;
     pointer-events: none;
     --m: linear-gradient(to right, transparent calc(120 / 683 * 100%), #000 calc(140 / 683 * 100%),
            #000 calc(545 / 683 * 100%), transparent calc(565 / 683 * 100%)),
-         linear-gradient(to bottom, transparent calc(168 / 1024 * 100%), #000 calc(173 / 1024 * 100%),
-           #000 calc(209 / 1024 * 100%), transparent calc(214 / 1024 * 100%));
+         linear-gradient(to bottom, transparent calc(163 / 1024 * 100%), #000 calc(168 / 1024 * 100%),
+           #000 calc(226 / 1024 * 100%), transparent calc(231 / 1024 * 100%));
     -webkit-mask-image: var(--m); -webkit-mask-composite: source-in;
     mask-image: var(--m); mask-composite: intersect;
   }
@@ -165,7 +166,7 @@
     content: ""; position: absolute; inset: 0;
     background: url("invitacion.jpg?v=2") center / 100% 100% no-repeat;
     transform-origin: calc(342 / 683 * 100%) calc(191.5 / 1024 * 100%);
-    transform: scale(1.2);
+    transform: translateY(calc(13.5 / 1024 * 100%)) scale(1.2);
   }
 
   /* Dos fotos cuadradas dentro de la invitación, en el espacio entre el borde superior y el título
