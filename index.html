@@ -325,10 +325,46 @@
       const i = bag.findIndex(f => !shown.includes(f));
       return bag.splice(i, 1)[0];
     }
+    // Dónde están las caras en cada foto (centro del grupo de caras, en % del ancho y del alto),
+    // así el recorte del cuadro las deja en el medio
+    const CARAS = [
+      [49,41],[58,55],[47,42],[62,59],[63,59],[47,45],[52,41],[52,33],[42,56],[50,50],
+      [42,23],[41,29],[49,22],[52,55],[55,57],[53,41],[50,38],[60,55],[60,45],[51,45],
+      [61,69],[49,45],[54,46],[48,47],[52,16],[59,37],[52,46],[46,35],[40,34],[47,37],
+      [47,49],[37,38],[55,51],[38,50],[50,55],[64,37],[38,57],[47,25],[53,13],[50,51],
+      [64,30],[50,37],[52,53],[35,37],[40,49],[48,40],[45,41],[67,47],[44,39],[49,44],
+      [38,57],[41,54],[51,33],[51,32],[57,37],[48,50],[61,14],[55,22],[50,37],[43,37],
+      [41,34],[49,15],[48,19],[47,24],[52,30],[53,49],[68,59],[28,50],[36,48],[44,56],
+      [62,46],[43,52],[53,33],[55,52],[41,47],[49,25],[37,49],[42,31],[49,29],[50,16],
+      [56,31],[49,43],[38,38],[45,22],[56,29],[66,45],[61,27],[50,50],[55,54],[39,47],
+      [50,58],[47,16]
+    ];
+    // object-position en % no centra un punto por sí solo: hay que calcular cuánto correr la foto
+    // para que la cara quede en el medio del cuadro sin dejar bordes vacíos
+    function centrar(img) {
+      const foco = CARAS[fotos.indexOf(img.dataset.src)];
+      if (!foco || !img.naturalWidth) return;
+      const w = img.clientWidth, h = img.clientHeight;
+      const s = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+      const eje = (f, foto, caja) => {
+        const sobra = foto * s - caja;
+        if (sobra < 1) return 50;
+        const p = (f / 100 * foto * s - caja / 2) / sobra * 100;
+        return Math.min(100, Math.max(0, p));
+      };
+      img.style.objectPosition = eje(foco[0], img.naturalWidth, w) + '% ' + eje(foco[1], img.naturalHeight, h) + '%';
+    }
+    cells.forEach(cell => {
+      const fg = cell.querySelector('.fg');
+      fg.addEventListener('load', () => centrar(fg));
+    });
+    addEventListener('resize', () => cells.forEach(cell => centrar(cell.querySelector('.fg'))));
     function put(c, src) {
       shown[c] = src;
       cells[c].querySelector('.bg').src = src;
-      cells[c].querySelector('.fg').src = src;
+      const fg = cells[c].querySelector('.fg');
+      fg.dataset.src = src;
+      fg.src = src;
     }
     cells.forEach((_, c) => put(c, pick()));
     // Carga de a una la próxima foto, así la página no baja todas juntas
