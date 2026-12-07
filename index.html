@@ -150,14 +150,15 @@
 
   /* "Tiempo restante para el gran día:" viene dibujado en la invitación; esta capa repite la imagen
      agrandada 20% alrededor del centro del título y la muestra solo en esa franja, con bordes
-     difuminados para que se funda con el papel. Tapa por completo el título original. */
+     difuminados para que se funda con el papel. Tapa por completo el título original.
+     Va corrido 13.5px (de 1024) hacia abajo, al medio entre el carrusel y el adorno del reloj. */
   .titulo {
     position: absolute; inset: 0; z-index: 1;
     pointer-events: none;
     --m: linear-gradient(to right, transparent calc(120 / 683 * 100%), #000 calc(140 / 683 * 100%),
            #000 calc(545 / 683 * 100%), transparent calc(565 / 683 * 100%)),
-         linear-gradient(to bottom, transparent calc(168 / 1024 * 100%), #000 calc(173 / 1024 * 100%),
-           #000 calc(209 / 1024 * 100%), transparent calc(214 / 1024 * 100%));
+         linear-gradient(to bottom, transparent calc(163 / 1024 * 100%), #000 calc(168 / 1024 * 100%),
+           #000 calc(226 / 1024 * 100%), transparent calc(231 / 1024 * 100%));
     -webkit-mask-image: var(--m); -webkit-mask-composite: source-in;
     mask-image: var(--m); mask-composite: intersect;
   }
@@ -165,22 +166,25 @@
     content: ""; position: absolute; inset: 0;
     background: url("invitacion.jpg?v=2") center / 100% 100% no-repeat;
     transform-origin: calc(342 / 683 * 100%) calc(191.5 / 1024 * 100%);
-    transform: scale(1.2);
+    transform: translateY(calc(13.5 / 1024 * 100%)) scale(1.2);
   }
 
-  /* Dos fotos dentro de la invitación, en el espacio entre el borde superior y el título */
+  /* Dos fotos cuadradas dentro de la invitación, en el espacio entre el borde superior y el título
+     (5% más altas que antes y centradas en el mismo lugar) */
   .mini {
     position: absolute; z-index: 2;
     left: calc(132 / 683 * 100%);
     width: calc(419 / 683 * 100%);
-    top: calc(58 / 1024 * 100%);
-    height: calc(114 / 1024 * 100%);
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    top: calc(55 / 1024 * 100%);
+    height: calc(120 / 1024 * 100%);
+    display: flex;
+    justify-content: center;
     gap: 3cqw;
   }
   .cell {
     position: relative;
+    height: 100%;
+    aspect-ratio: 1;
     overflow: hidden;
     background: #241b12;
     border: 0.7cqw solid #f7ecdd;
@@ -325,10 +329,46 @@
       const i = bag.findIndex(f => !shown.includes(f));
       return bag.splice(i, 1)[0];
     }
+    // Dónde están las caras en cada foto (centro del grupo de caras, en % del ancho y del alto),
+    // así el recorte del cuadro las deja en el medio
+    const CARAS = [
+      [49,41],[49,48],[47,42],[51,54],[48,42],[47,45],[52,41],[52,33],[42,56],[50,50],
+      [42,23],[41,29],[49,22],[52,55],[54,46],[53,41],[50,38],[52,50],[60,45],[51,45],
+      [61,69],[49,45],[54,46],[48,47],[52,16],[59,37],[52,46],[53,27],[40,34],[47,37],
+      [47,49],[37,38],[55,51],[38,50],[50,55],[64,37],[38,57],[47,25],[53,13],[50,51],
+      [49,33],[50,37],[52,53],[35,37],[48,25],[48,40],[45,41],[67,47],[44,39],[49,44],
+      [45,42],[41,54],[51,33],[51,32],[57,37],[48,50],[44,23],[55,22],[50,37],[43,37],
+      [41,34],[49,15],[48,19],[47,24],[52,30],[53,49],[59,40],[28,50],[36,36],[43,38],
+      [62,46],[43,52],[53,33],[55,52],[41,47],[49,25],[37,49],[42,31],[49,29],[50,16],
+      [56,31],[49,43],[38,38],[45,22],[56,29],[66,45],[61,27],[50,50],[54,35],[39,27],
+      [50,58],[47,33]
+    ];
+    // object-position en % no centra un punto por sí solo: hay que calcular cuánto correr la foto
+    // para que la cara quede en el medio del cuadro sin dejar bordes vacíos
+    function centrar(img) {
+      const foco = CARAS[fotos.indexOf(img.dataset.src)];
+      if (!foco || !img.naturalWidth) return;
+      const w = img.clientWidth, h = img.clientHeight;
+      const s = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+      const eje = (f, foto, caja) => {
+        const sobra = foto * s - caja;
+        if (sobra < 1) return 50;
+        const p = (f / 100 * foto * s - caja / 2) / sobra * 100;
+        return Math.min(100, Math.max(0, p));
+      };
+      img.style.objectPosition = eje(foco[0], img.naturalWidth, w) + '% ' + eje(foco[1], img.naturalHeight, h) + '%';
+    }
+    cells.forEach(cell => {
+      const fg = cell.querySelector('.fg');
+      fg.addEventListener('load', () => centrar(fg));
+    });
+    addEventListener('resize', () => cells.forEach(cell => centrar(cell.querySelector('.fg'))));
     function put(c, src) {
       shown[c] = src;
       cells[c].querySelector('.bg').src = src;
-      cells[c].querySelector('.fg').src = src;
+      const fg = cells[c].querySelector('.fg');
+      fg.dataset.src = src;
+      fg.src = src;
     }
     cells.forEach((_, c) => put(c, pick()));
     // Carga de a una la próxima foto, así la página no baja todas juntas
